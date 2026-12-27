@@ -76,6 +76,10 @@ OPENAI_COMPATIBLE_PROVIDERS: Dict[str, OpenAICompatibleProviderConfig] = {
         default_headers={"X-Title": "Omi Chat"},
         prefix_google_models=True,
     ),
+    # Local OpenAI-compatible server (Ollama, llama.cpp, LM Studio). Base URL
+    # and key are read per call from LOCAL_LLM_BASE_URL / LOCAL_LLM_API_KEY;
+    # the server usually ignores the key, so 'local' is the default.
+    'local': OpenAICompatibleProviderConfig(name='local', api_key_env='LOCAL_LLM_API_KEY'),
 }
 
 _llm_cache: Dict[tuple, Any] = {}
@@ -123,6 +127,8 @@ def get_or_create_openai_compatible_llm(
         'api_key',
     }
     _effective_options = {k: v for k, v in options.items() if k in _handled_options}
+    if provider == 'local':
+        _effective_options['base_url'] = os.environ.get('LOCAL_LLM_BASE_URL', 'http://127.0.0.1:11434/v1')
     key = _cache_key(provider, model_name, streaming, _effective_options)
     if key not in _llm_cache:
         kwargs: Dict[str, Any] = {
@@ -133,10 +139,14 @@ def get_or_create_openai_compatible_llm(
             'max_retries': options.get('max_retries', 1),
         }
         api_key = os.environ.get(provider_config.api_key_env)
-        if api_key:
-            kwargs['api_key'] = api_key
-        if provider_config.base_url:
-            kwargs['base_url'] = provider_config.base_url
+        if provider == 'local':
+            kwargs['base_url'] = os.environ.get('LOCAL_LLM_BASE_URL', 'http://127.0.0.1:11434/v1').strip()
+            kwargs['api_key'] = api_key or 'local'
+        else:
+            if api_key:
+                kwargs['api_key'] = api_key
+            if provider_config.base_url:
+                kwargs['base_url'] = provider_config.base_url
         if provider_config.default_headers:
             kwargs['default_headers'] = provider_config.default_headers
         if options.get('extra_body'):
