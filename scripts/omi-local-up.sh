@@ -10,6 +10,17 @@ cd "$(dirname "$0")/.."
 # deleted; .local inside one dies with it). Base only; harness appends the
 # instance name. Override with OMI_LOCAL_STATE_ROOT.
 export OMI_LOCAL_STATE_ROOT="${OMI_LOCAL_STATE_ROOT:-$HOME/.local/share/omi-local}"
+# Backend port: 8100 by default, because CUPS takes 8000 on this machine.
+export OMI_HARNESS_BACKEND_PORT="${OMI_HARNESS_BACKEND_PORT:-8100}"
+# Auth port: 9200, because the homelab auth emulator holds 9099.
+export OMI_HARNESS_AUTH_PORT="${OMI_HARNESS_AUTH_PORT:-9200}"
+# Typesense: local-stt takes backend+8 (8108), so move typesense off it.
+export OMI_HARNESS_TYPESENSE_PORT="${OMI_HARNESS_TYPESENSE_PORT:-8208}"
+# Bind and advertise on the Tailscale address so a physical phone can reach
+# the services; loopback when Tailscale is absent.
+export OMI_DEV_HOST="${OMI_DEV_HOST:-$(tailscale ip -4 2>/dev/null || echo 127.0.0.1)}"
+# Presence check only: MODEL_QOS=local routes every feature to Ollama.
+export OPENAI_API_KEY="${OPENAI_API_KEY:-local}"
 export PROVIDER_MODE="${PROVIDER_MODE:-real}"
 export OMI_LOCAL_STT="${OMI_LOCAL_STT:-parakeet}"
 export MODEL_QOS="${MODEL_QOS:-local}"
