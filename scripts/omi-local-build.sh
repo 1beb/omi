@@ -18,6 +18,6 @@ cd "$(dirname "$0")/../app"
 exec flutter build apk --flavor dev --release \
   --dart-define=OMI_APP_PROFILE=local_dev \
   --dart-define=OMI_LOCAL_BUILD=true \
-  --dart-define="OMI_API_BASE_URL=${OMI_API_BASE_URL:-http://127.0.0.1:8100/}" \
+  --dart-define="OMI_API_BASE_URL=${OMI_API_BASE_URL:-http://$(tailscale ip -4 2>/dev/null || echo 127.0.0.1):8100/}" \
   --dart-define="OMI_FIREBASE_AUTH_EMULATOR_HOST=${OMI_FIREBASE_AUTH_EMULATOR_HOST:-$(tailscale ip -4 2>/dev/null || echo 127.0.0.1)}" \
   --dart-define="OMI_FIREBASE_AUTH_EMULATOR_PORT=${OMI_FIREBASE_AUTH_EMULATOR_PORT:-9200}"
