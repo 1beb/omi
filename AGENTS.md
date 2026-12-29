@@ -36,5 +36,6 @@ Read the guide for the area you are changing. `CLAUDE.md` points here.
 - macOS development uses dev or `omi-*` named bundles. Do not stop or replace the production Omi or Omi Beta apps; bundle details and commands live in the macOS guide.
 - Migrate in-tree callers together rather than preserving retired APIs with compatibility wrappers. Released clients follow the compatibility contracts above.
 - Run the component's documented verification and `make preflight`. For PR metadata, start with `scripts/pr-preflight --suggest`, then validate the draft with `scripts/pr-preflight --pr-body-file <file>`. These tools identify required invariant citations and failure-class declarations.
+- Before `make preflight`, and again when the task ends, clear old Omi files from the temporary directory. A stopped run leaves copies of up to 16 GB there. The age limits protect a run that is still going: `find /tmp "${TMPDIR:-/tmp}" -maxdepth 1 -user "$USER" \( -name 'omi-runtime-image-*' -mmin +60 -o -name 'omi[-_]*' -mmin +1440 \) -exec rm -rf {} +`
 
 Keep this file a router. Add repository-specific facts at their owning guide; omit generic agent behavior and duplicated procedures. Size budgets live in `.github/scripts/check_agents_md_lean.py`.
