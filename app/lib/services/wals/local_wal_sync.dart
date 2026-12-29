@@ -57,6 +57,7 @@ import 'package:omi/backend/http/shared.dart';
 import 'package:omi/backend/http/api/sync_job_cancel.dart';
 import 'package:omi/services/wals/server_cancel_pause.dart';
 import 'package:omi/backend/preferences.dart';
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/models/sync_state.dart';
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/backend/schema/conversation.dart';
@@ -3070,6 +3071,10 @@ class LocalWalSyncImpl with WidgetsBindingObserver implements LocalWalSync, WalC
     final generation = _sessionGeneration, uid = prefs.uid;
     var removed = await _prunePlaybackCopies();
     if (!_isCurrent(generation) || prefs.uid != uid) return removed;
+    // omi-local keeps unsynced audio, but Auto-Sync deletes the local copy after cloud confirmation.
+    if (kOmiLocalBuild && prefs.unlimitedLocalStorageEnabled && prefs.autoSyncOfflineRecordings) {
+      return removed + await _applyLegacyAudioRetention(recent: false, days: 0);
+    }
     // "Always" keeps every recording on the phone under either policy.
     if (prefs.unlimitedLocalStorageEnabled) return removed;
     final recent = prefs.localAudioRetention == SharedPreferencesUtil.localAudioRecent;

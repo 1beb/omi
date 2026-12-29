@@ -41,6 +41,7 @@ import 'package:omi/services/capture/stt_mode_resolver.dart';
 import 'package:omi/services/on_device/on_device_model.dart';
 import 'package:omi/services/on_device/on_device_transcription_controller.dart';
 import 'package:omi/services/services.dart';
+import 'package:omi/services/local_cloud_settings.dart';
 import 'package:omi/services/wals/local_wal_sync.dart';
 import 'package:omi/services/sockets/transcription_service.dart';
 import 'package:omi/ui/ui.dart';
@@ -609,6 +610,7 @@ class _TranscriptionSettingsPageState extends State<TranscriptionSettingsPage> {
       prefs.phoneModelOnWifiPending = '';
       prefs.transcriptionModel = _omiParakeet ? 'parakeet' : 'soniox';
     }
+    await syncLocalCloudSettings();
     if (prefs.customSttConfig.sttConfigId != previousConfigId || prefs.transcriptionModel != previousModel) {
       await capture.onTranscriptionSettingsChanged();
     }
@@ -657,6 +659,7 @@ class _TranscriptionSettingsPageState extends State<TranscriptionSettingsPage> {
       final configChanged = previousConfig.sttConfigId != activeConfig.sttConfigId;
 
       await SharedPreferencesUtil().saveCustomSttConfig(activeConfig);
+      await syncLocalCloudSettings();
       Logger.debug(SharedPreferencesUtil().customSttConfig.provider.toString());
 
       if ((configChanged || modelChanged) && mounted) {

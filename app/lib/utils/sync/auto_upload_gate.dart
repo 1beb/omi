@@ -7,7 +7,7 @@ import 'package:omi/utils/sync/offline_sync_amounts.dart';
 
 /// Why recordings on the phone do not upload by themselves.
 enum AutoUploadOff {
-  /// A transcription provider other than Omi is selected: uploads wait for a manual Sync.
+  /// Custom STT with automatic upload disabled, including on-device transcription.
   customStt('custom_transcription_provider'),
 
   /// The Auto-Sync switch in device settings is off.
@@ -22,7 +22,10 @@ enum AutoUploadOff {
 /// sync screens read this one answer, so a status never promises an upload the app will not start.
 AutoUploadOff? autoUploadOff() {
   final prefs = SharedPreferencesUtil();
-  if (prefs.useCustomStt) return AutoUploadOff.customStt;
+  // Custom cloud STT still uploads audio. On-device STT waits for manual Sync.
+  if (prefs.useCustomStt && (!prefs.autoSyncOfflineRecordings || prefs.onDeviceSttSelected)) {
+    return AutoUploadOff.customStt;
+  }
   if (!prefs.autoSyncOfflineRecordings) return AutoUploadOff.autoSyncOff;
   return null;
 }

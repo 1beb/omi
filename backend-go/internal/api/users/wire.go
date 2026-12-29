@@ -86,8 +86,9 @@ func decodeLanguage(in apix.Input) (Patch, *apix.Error) {
 
 func decodePreferences(in apix.Input) (Patch, *apix.Error) {
 	var body struct {
-		Single     *bool     `json:"single_language_mode"`
-		Vocabulary *[]string `json:"vocabulary"`
+		Single        *bool           `json:"single_language_mode"`
+		Vocabulary    *[]string       `json:"vocabulary"`
+		LocalSettings *map[string]any `json:"local_settings"`
 	}
 	if err := decodeBody(in, &body); err != nil {
 		return Patch{}, err
@@ -95,7 +96,7 @@ func decodePreferences(in apix.Input) (Patch, *apix.Error) {
 	if body.Vocabulary != nil && len(*body.Vocabulary) > 100 {
 		return Patch{}, &apix.Error{Status: 400, Reason: reasonVocabulary, Detail: "Custom vocabulary is limited to 100 terms"}
 	}
-	return Patch{Single: body.Single, Vocabulary: body.Vocabulary}, nil
+	return Patch{Single: body.Single, Vocabulary: body.Vocabulary, LocalSettings: body.LocalSettings}, nil
 }
 
 // decodeOnboarding is OnboardingStateUpdate: pydantic's lax bool and strict str, every
@@ -270,7 +271,7 @@ func language(s Settings, _ string) (answer, error) {
 func preferences(s Settings, _ string) (answer, error) {
 	return answer{"language": s.Language, "single_language_mode": s.Preferences.Single,
 		"uses_custom_stt": s.Preferences.UsesCustomSTT, "custom_stt_since": s.Preferences.CustomSTTSince,
-		"vocabulary": append([]string{}, s.Preferences.Vocabulary...)}, nil
+		"vocabulary": append([]string{}, s.Preferences.Vocabulary...), "local_settings": s.LocalSettings}, nil
 }
 
 func recording(s Settings, _ string) (answer, error) {

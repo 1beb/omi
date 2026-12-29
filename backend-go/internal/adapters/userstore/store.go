@@ -49,12 +49,13 @@ type storedConsent struct {
 }
 
 type storedUser struct {
-	Recording   *bool             `firestore:"store_recording_permission"`
-	PrivateSync any               `firestore:"private_cloud_sync_enabled"`
-	Language    string            `firestore:"language"`
-	Preferences storedPreferences `firestore:"transcription_preferences"`
-	Consent     any               `firestore:"location_context_consent"`
-	Training    map[string]any    `firestore:"training_data_opt_in"`
+	Recording     *bool             `firestore:"store_recording_permission"`
+	PrivateSync   any               `firestore:"private_cloud_sync_enabled"`
+	Language      string            `firestore:"language"`
+	Preferences   storedPreferences `firestore:"transcription_preferences"`
+	LocalSettings map[string]any    `firestore:"local_settings"`
+	Consent       any               `firestore:"location_context_consent"`
+	Training      map[string]any    `firestore:"training_data_opt_in"`
 }
 
 // A malformed consent record disables location context without breaking unrelated reads.
@@ -118,7 +119,7 @@ func (s *Store) Read(ctx context.Context, call apix.Call) (users.Settings, error
 	privateSync := state.PrivateSync == true
 	return users.Settings{
 		Recording: state.Recording, PrivateSync: &privateSync, Language: state.Language,
-		Preferences: users.Preferences(state.Preferences), Consent: readConsent(state.Consent),
+		Preferences: users.Preferences(state.Preferences), LocalSettings: state.LocalSettings, Consent: readConsent(state.Consent),
 		TrainingOptedIn: len(state.Training) != 0, TrainingStatus: storedValue[string](state.Training, "status"),
 	}, nil
 }
@@ -182,6 +183,9 @@ func mutations(p users.Patch) (map[string]any, bool) {
 			fields["onboarding"] = onboarding
 		}
 		return fields, true
+	case p.LocalSettings != nil:
+		fields["local_settings"] = *p.LocalSettings
+		return fields, true
 	case p.Language != "":
 		fields["language"] = p.Language
 		fields["transcription_preferences"] = map[string]any{"single_language_mode": *p.Single}
@@ -210,7 +214,7 @@ func (s *Store) invalidate(ctx context.Context, owner string, patch users.Patch)
 	if patch.Language != "" {
 		keys = append(keys, s.cacheKey("user_language", owner))
 	}
-	if patch.Single != nil || patch.Vocabulary != nil {
+	if patch.Single != nil || patch.Vocabulary != nil || patch.LocalSettings != nil {
 		keys = append(keys, s.cacheKey("user_transcription_prefs", owner))
 	}
 	if len(keys) != 0 {

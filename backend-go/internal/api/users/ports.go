@@ -45,6 +45,7 @@ type Settings struct {
 	Recording, PrivateSync *bool
 	Language               string
 	Preferences            Preferences
+	LocalSettings          map[string]any
 	Consent                Consent
 	TrainingOptedIn        bool
 	TrainingStatus         *string
@@ -59,13 +60,14 @@ type Feedback struct {
 
 // Patch holds changes for one settings write.
 type Patch struct {
-	Feedback   *Feedback
-	Onboarding *Onboarding
-	Recording  *bool
-	Language   string
-	Single     *bool
-	Vocabulary *[]string
-	Consent    *Consent
+	Feedback      *Feedback
+	Onboarding    *Onboarding
+	Recording     *bool
+	Language      string
+	Single        *bool
+	Vocabulary    *[]string
+	LocalSettings *map[string]any
+	Consent       *Consent
 }
 
 // ErrProfileMissing means the owner has no profile fields.

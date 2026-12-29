@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:omi/backend/preferences.dart';
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/backend/schema/conversation.dart';
 import 'package:omi/services/wals/live_wal_receipt.dart';
@@ -201,6 +202,9 @@ void main() {
       addTearDown(() => documents.delete(recursive: true));
       SharedPreferences.setMockInitialValues({});
       await SharedPreferencesUtil.init();
+      // Keep these upstream policy tests independent of the omi-local defaults.
+      SharedPreferencesUtil().autoSyncOfflineRecordings = false;
+      SharedPreferencesUtil().unlimitedLocalStorageEnabled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
         (MethodCall call) async =>
@@ -241,6 +245,17 @@ void main() {
       SharedPreferencesUtil().autoRemoveSyncedCopies = true;
       sync.testWals = [_wal(400)];
       expect(await sync.enforceSyncedCopyRetentionForTesting(), 0);
+    });
+
+    test('omi-local Always plus Auto-Sync deletes confirmed audio after cloud confirmation', () async {
+      if (!kOmiLocalBuild) return;
+      SharedPreferencesUtil().unlimitedLocalStorageEnabled = true;
+      SharedPreferencesUtil().autoSyncOfflineRecordings = true;
+      final confirmed = _wal(0);
+      final unsynced = _wal(30, status: WalStatus.miss, syncedAt: 0);
+      sync.testWals = [confirmed, unsynced];
+      expect(await sync.enforceSyncedCopyRetentionForTesting(), 1);
+      expect(sync.testWals, [unsynced]);
     });
 
     test('a leased file survives until the player releases it', () async {
@@ -608,6 +623,7 @@ void main() {
     test('an install not yet onboarded gets the 7-day policy', () async {
       SharedPreferences.setMockInitialValues({});
       await SharedPreferencesUtil.init();
+      SharedPreferencesUtil().unlimitedLocalStorageEnabled = false;
       await SharedPreferencesUtil().migrateLocalAudioRetentionDefault();
       expect(SharedPreferencesUtil().localAudioRetention, SharedPreferencesUtil.localAudioRecent);
       expect(SharedPreferencesUtil().localAudioRecentPolicy, isTrue);
@@ -616,6 +632,7 @@ void main() {
     test('an upgraded install keeps its behaviour, and a later launch never changes it', () async {
       SharedPreferences.setMockInitialValues({'onboardingCompleted': true});
       await SharedPreferencesUtil.init();
+      SharedPreferencesUtil().unlimitedLocalStorageEnabled = false;
       await SharedPreferencesUtil().migrateLocalAudioRetentionDefault();
       expect(SharedPreferencesUtil().localAudioRetention, '');
       await SharedPreferencesUtil().migrateLocalAudioRetentionDefault();
@@ -625,6 +642,7 @@ void main() {
     test('a new install that onboards later keeps the policy it was given', () async {
       SharedPreferences.setMockInitialValues({});
       await SharedPreferencesUtil.init();
+      SharedPreferencesUtil().unlimitedLocalStorageEnabled = false;
       await SharedPreferencesUtil().migrateLocalAudioRetentionDefault();
       SharedPreferencesUtil().onboardingCompleted = true;
       await SharedPreferencesUtil().migrateLocalAudioRetentionDefault();

@@ -66,9 +66,16 @@ CORE_PROVIDER_ENV = (
     "SONIOX_API_KEY",
     "OPENROUTER_API_KEY",
 )
+# Local AI settings are configuration, not provider credentials, but the harness must forward them.
+LOCAL_AI_ENV = (
+    "MODEL_QOS",
+    "LOCAL_LLM_BASE_URL",
+    "LOCAL_LLM_MODEL",
+    "LOCAL_LLM_API_KEY",
+)
 # The batch speech worker's model access token (prod-parity profile); never forwarded to other services.
 MODEL_ACCESS_TOKEN_ENV = "HUGGINGFACE_TOKEN"
-SECRETS_FILE_ALLOWED_KEYS = frozenset({"PROVIDER_MODE", MODEL_ACCESS_TOKEN_ENV, *CORE_PROVIDER_ENV})
+SECRETS_FILE_ALLOWED_KEYS = frozenset({"PROVIDER_MODE", MODEL_ACCESS_TOKEN_ENV, *CORE_PROVIDER_ENV, *LOCAL_AI_ENV})
 
 
 @dataclass(frozen=True)
@@ -255,6 +262,7 @@ def _credential_env_names(cfg: HarnessConfig) -> tuple[str, ...]:
     for spec in providers.default_provider_specs(cfg.repo_root):
         if spec.credential_env:
             names.append(spec.credential_env)
+    names.extend(LOCAL_AI_ENV)
     return tuple(names)
 
 
@@ -302,7 +310,7 @@ def parse_secrets_file(cfg: HarnessConfig) -> SecretsFileParseResult:
 
 
 def provider_secrets_from_file(cfg: HarnessConfig) -> dict[str, str]:
-    """Return non-empty provider credential env vars (file-first, ambient fallback)."""
+    """Return non-empty provider and local-AI env vars (file-first, ambient fallback)."""
 
     parsed = parse_secrets_file(cfg)
     credential_names = set(_credential_env_names(cfg))

@@ -9,7 +9,10 @@ import 'package:omi/services/wals/wal.dart';
 import 'package:omi/utils/sync/auto_upload_gate.dart';
 
 Future<void> _prefs(Map<String, Object> values) async {
-  SharedPreferences.setMockInitialValues(values);
+  SharedPreferences.setMockInitialValues({
+    'customSttConfig': jsonEncode({'provider': 'omi'}),
+    ...values,
+  });
   await SharedPreferencesUtil.init();
 }
 
@@ -23,13 +26,12 @@ Wal _wal({WalStorage storage = WalStorage.disk, WalStatus status = WalStatus.mis
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the gate is the rule the transfer coordinator had: Omi transcription and Auto-Sync on', () async {
+  test('automatic upload follows Auto-Sync except for on-device STT', () async {
     for (final provider in ['omi', 'deepgramLive', 'onDeviceWhisper']) {
       for (final autoSync in [true, false]) {
         await _prefs({..._stt(provider), 'autoSyncOfflineRecordings': autoSync});
-        final prefs = SharedPreferencesUtil();
-        expect(autoUploadOff() == null, !prefs.useCustomStt && prefs.autoSyncOfflineRecordings,
-            reason: '$provider autoSync=$autoSync');
+        final automatic = autoSync && (provider == 'omi' || provider == 'deepgramLive');
+        expect(autoUploadOff() == null, automatic, reason: '$provider autoSync=$autoSync');
       }
     }
   });
@@ -38,8 +40,10 @@ void main() {
     await _prefs(const {});
     expect(autoUploadOff(), isNull);
     await _prefs(_stt('deepgramLive'));
-    expect(autoUploadOff(), AutoUploadOff.customStt);
+    expect(autoUploadOff(), isNull, reason: 'custom cloud STT uploads with Auto-Sync on');
     await _prefs({..._stt('deepgramLive'), 'autoSyncOfflineRecordings': false});
+    expect(autoUploadOff(), AutoUploadOff.customStt);
+    await _prefs(_stt('onDeviceWhisper'));
     expect(autoUploadOff(), AutoUploadOff.customStt);
     await _prefs(const {'autoSyncOfflineRecordings': false});
     expect(autoUploadOff(), AutoUploadOff.autoSyncOff);
@@ -47,9 +51,11 @@ void main() {
 
   test('while a Sync runs no surface says automatic upload is off', () async {
     await _prefs(_stt('deepgramLive'));
+    expect(autoUploadOffShown(syncing: false), isNull);
+    expect(autoUploadOffShown(syncing: true), isNull);
+    await _prefs({..._stt('deepgramLive'), 'autoSyncOfflineRecordings': false});
     expect(autoUploadOffShown(syncing: false), AutoUploadOff.customStt);
     expect(autoUploadOffShown(syncing: true), isNull);
-    expect(autoUploadOff(), AutoUploadOff.customStt, reason: 'the upload gate itself does not move');
     await _prefs(const {});
     expect(autoUploadOffShown(syncing: false), isNull);
   });
@@ -100,8 +106,23 @@ void main() {
       });
     });
 
-    test('custom provider: off with the reason, and no provider name or key', () async {
+    test('custom provider with Auto-Sync on uploads automatically', () async {
       await _prefs(_stt('deepgramLive', apiKey: 'secret-key-value'));
+      final fields = autoUploadDiagnosticsFields();
+      expect(fields, {
+        'transcription_mode': 'custom_provider',
+        'automatic_upload': {'enabled': true, 'off_reason': null},
+      });
+      final text = jsonEncode(fields).toLowerCase();
+      expect(text.contains('deepgram'), isFalse);
+      expect(text.contains('secret-key-value'), isFalse);
+    });
+
+    test('custom provider with Auto-Sync off reports the reason without a provider name or key', () async {
+      await _prefs({
+        ..._stt('deepgramLive', apiKey: 'secret-key-value'),
+        'autoSyncOfflineRecordings': false,
+      });
       final fields = autoUploadDiagnosticsFields();
       expect(fields, {
         'transcription_mode': 'custom_provider',

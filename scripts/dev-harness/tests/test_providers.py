@@ -91,7 +91,9 @@ def test_production_vendors_are_optional_until_a_profile_requires_them() -> None
 
 def test_openai_alone_starts_real_mode_and_names_what_stays_off() -> None:
     """Every phone path runs on OpenAI; Gemini and Anthropic only gate named secondary routes."""
-    report = providers.provider_preflight(REPO_ROOT, env={"PROVIDER_MODE": "real", "OPENAI_API_KEY": "sk-local-dev-test-key"})
+    report = providers.provider_preflight(
+        REPO_ROOT, env={"PROVIDER_MODE": "real", "OPENAI_API_KEY": "sk-local-dev-test-key"}
+    )
 
     assert report.ok, report.missing
     assert set(report.enabled_external_providers) == {"openai", "hosted-ml-local-http"}
@@ -107,7 +109,9 @@ def test_deepgram_is_not_a_provider() -> None:
     """Deepgram was retired from the backend (2026-08-27); the harness neither requires nor admits it."""
     names = {spec.name for spec in providers.default_provider_specs(REPO_ROOT)}
     assert "deepgram" not in names
-    report = providers.provider_preflight(REPO_ROOT, env={"PROVIDER_MODE": "real", "OPENAI_API_KEY": "sk-local-dev-test-key"})
+    report = providers.provider_preflight(
+        REPO_ROOT, env={"PROVIDER_MODE": "real", "OPENAI_API_KEY": "sk-local-dev-test-key"}
+    )
     assert not any("DEEPGRAM" in line for line in (*report.missing, *report.warnings))
     assert "DEEPGRAM_API_KEY" not in config.SECRETS_FILE_ALLOWED_KEYS
 
@@ -207,13 +211,21 @@ def test_offline_mode_uses_hermetic_shared_fake_provider_wrapper() -> None:
     )
 
 
-def test_provider_secrets_injected_into_child_env(tmp_path: Path) -> None:
+def test_provider_secrets_injected_into_child_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = tmp_path / "repo"
     backend = repo / "backend"
     backend.mkdir(parents=True)
     (repo / "AGENTS.md").write_text("agents", encoding="utf-8")
     (repo / ".git").mkdir()
     secret = "sk-super-secret-local-provider-key"
+    local_ai = {
+        "MODEL_QOS": "local",
+        "LOCAL_LLM_BASE_URL": "http://100.64.0.9:11434/v1",
+        "LOCAL_LLM_MODEL": "test-local:1b",
+        "LOCAL_LLM_API_KEY": "local",
+    }
+    for key, value in local_ai.items():
+        monkeypatch.setenv(key, value)
     (backend / ".env.local-dev").write_text(
         "\n".join(
             [
@@ -233,7 +245,14 @@ def test_provider_secrets_injected_into_child_env(tmp_path: Path) -> None:
     if existing := env.get("PYTHONPATH"):
         pythonpath.append(existing)
     env["PYTHONPATH"] = os.pathsep.join(pythonpath)
-    for key in ("OPENAI_API_KEY", "DEEPGRAM_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "PROVIDER_MODE"):
+    for key in (
+        "OPENAI_API_KEY",
+        "DEEPGRAM_API_KEY",
+        "GEMINI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "PROVIDER_MODE",
+        *local_ai,
+    ):
         env.pop(key, None)
 
     cfg = config.load_config(repo, env=env, create_layout=True)
@@ -244,6 +263,10 @@ def test_provider_secrets_injected_into_child_env(tmp_path: Path) -> None:
         expected = parsed.secrets[key]
         assert child.get(key) == expected
         assert desktop_child.get(key) == expected
+    for key, expected in local_ai.items():
+        assert parsed.secrets[key] == expected
+        assert child[key] == expected
+        assert desktop_child[key] == expected
     # A leftover Deepgram key is reported as ignored and never reaches a child process.
     assert "DEEPGRAM_API_KEY" in parsed.ignored_keys
     assert "DEEPGRAM_API_KEY" not in child and "DEEPGRAM_API_KEY" not in desktop_child

@@ -16,6 +16,7 @@ import 'package:omi/pages/settings/settings_destinations.dart';
 import 'package:omi/pages/settings/settings_search_index.dart';
 import 'package:omi/pages/settings/widgets/developer_api_keys_section.dart';
 import 'package:omi/providers/developer_mode_provider.dart';
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/providers/device_provider.dart';
 import 'package:omi/providers/mcp_provider.dart';
 import 'package:omi/ui/ui.dart';
@@ -403,7 +404,10 @@ class _DeveloperSettingsPageState extends State<_DeveloperSettingsPageView> {
                   const SizedBox(height: OmiSpacing.xxl),
                   const DeveloperMcpSection(),
                   const SizedBox(height: OmiSpacing.xxl),
-                  if (!kReleaseMode) ...[_buildCustomBackendUrl(provider), const SizedBox(height: OmiSpacing.xxl)],
+                  if (!kReleaseMode || kOmiLocalBuild) ...[
+                    _buildCustomBackendUrl(provider),
+                    const SizedBox(height: OmiSpacing.xxl),
+                  ],
                   _buildWebhooks(provider),
                   const SizedBox(height: OmiSpacing.xxl),
                   _buildExperimental(provider),

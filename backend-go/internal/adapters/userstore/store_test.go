@@ -230,3 +230,30 @@ func TestTenantReadsRespectDeletion(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalSettingsRoundTrip(t *testing.T) {
+	t.Parallel()
+	bench := docstoretest.Open(t)
+	const uid = "uid-test-local-settings"
+	if _, err := bench.Raw.Doc("users/"+uid).Set(t.Context(), map[string]any{"name": "Sample"}); err != nil {
+		t.Fatal(err)
+	}
+	u := users.Unit(users.Ports{Store: userstore.New(bench.Store, nil, "", nil), Clock: clock.System{}})
+	handler := apitest.Open(t, u, apitest.Deps{ActivityHook: apitest.IgnoreActivity, Gate: apitest.OpenGate{}, Limiter: apitest.Unlimited{}}).Handler()
+	body := `{"local_settings":{"custom_backend_url":"http://100.72.143.11:11500/","auto_sync_offline_recordings":true}}`
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/v1/users/transcription-preferences", strings.NewReader(body))
+	req.Header.Set("Authorization", apitest.Bearer(uid))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PATCH = %d %s", rec.Code, rec.Body.String())
+	}
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/users/transcription-preferences", http.NoBody)
+	req.Header.Set("Authorization", apitest.Bearer(uid))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"custom_backend_url":"http://100.72.143.11:11500/"`) ||
+		!strings.Contains(rec.Body.String(), `"auto_sync_offline_recordings":true`) {
+		t.Fatalf("GET = %d %s", rec.Code, rec.Body.String())
+	}
+}

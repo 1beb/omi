@@ -56,8 +56,8 @@ RouteRef = Union[ExplicitRouteRef, AutoLaneRouteRef]
 # Profiles:
 #   premium  — maximize cost savings while preserving 80% of max quality
 #   max      — 100% quality, best models available, no cost optimization
-#   local    — every feature on one local OpenAI-compatible server
-#              (LOCAL_LLM_BASE_URL / LOCAL_LLM_MODEL, e.g. Ollama); web_search
+#   local    — every feature on one configured OpenAI-compatible server
+#              (LOCAL_LLM_BASE_URL / LOCAL_LLM_MODEL, e.g. Threadripper); web_search
 #              keeps its Perplexity route, which needs a key. See
 #   byok     — same managed defaults, with legacy Gemini-specialty routes kept
 #              only for requests carrying the user's own Gemini/OpenRouter key
@@ -158,7 +158,10 @@ _BYOK_MODEL_PROFILE = {**_MANAGED_MODEL_PROFILE, **_BYOK_GEMINI_ROUTES}
 # Local profile: one model on the local OpenAI-compatible server for every
 # feature except web_search. Built from the managed map so a new feature
 # defaults to local instead of silently going to the cloud.
-_LOCAL_LLM_MODEL = os.getenv('LOCAL_LLM_MODEL', 'llama3.1:8b').strip() or 'llama3.1:8b'
+_LOCAL_LLM_MODEL = (
+    os.getenv('LOCAL_LLM_MODEL', 'nemochonk-nano-95b-a7b-uncensored-ktq').strip()
+    or 'nemochonk-nano-95b-a7b-uncensored-ktq'
+)
 _LOCAL_MODEL_PROFILE: Dict[str, Tuple[str, str]] = {
     feature: (_LOCAL_LLM_MODEL, 'local') for feature in _MANAGED_MODEL_PROFILE if feature != 'web_search'
 } | {'web_search': _MANAGED_MODEL_PROFILE['web_search']}

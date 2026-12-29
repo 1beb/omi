@@ -44,6 +44,7 @@ import 'package:omi/services/devices/connectors/device_connection.dart';
 import 'package:omi/services/devices/connectors/rayban_meta_connection.dart';
 import 'package:omi/services/services.dart';
 import 'package:omi/services/sync_health_watchdog.dart';
+import 'package:omi/services/local_cloud_settings.dart';
 import 'package:omi/ui/ui.dart';
 import 'package:omi/utils/analytics/intercom.dart';
 import 'package:omi/utils/help_articles.dart';
@@ -607,6 +608,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
             onChanged: (value) {
               setState(() => _autoSyncOfflineRecordings = value);
               SharedPreferencesUtil().autoSyncOfflineRecordings = value;
+              unawaited(syncLocalCloudSettings());
             },
           ),
         // Pendant stall alerts (#15501): the kill switch for the watchdog's

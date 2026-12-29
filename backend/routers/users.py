@@ -998,6 +998,7 @@ def set_user_language(data: SetUserLanguageRequest, uid: str = Depends(auth.get_
 class TranscriptionPreferencesUpdate(BaseModel):
     single_language_mode: Optional[bool] = None
     vocabulary: Optional[List[str]] = None
+    local_settings: Optional[Dict[str, Any]] = None
 
 
 @router.patch('/v1/users/transcription-preferences', tags=['v1'], response_model=UserStatusResponse)
@@ -1013,7 +1014,12 @@ def update_transcription_preferences_endpoint(
     # Refuse a longer list: storing only its first 100 terms and answering ok made the rest look saved.
     if data.vocabulary is not None and len(data.vocabulary) > 100:
         raise HTTPException(status_code=400, detail='Custom vocabulary is limited to 100 terms')
-    set_user_transcription_preferences(uid, single_language_mode=data.single_language_mode, vocabulary=data.vocabulary)
+    set_user_transcription_preferences(
+        uid,
+        single_language_mode=data.single_language_mode,
+        vocabulary=data.vocabulary,
+        local_settings=data.local_settings,
+    )
     return {'status': 'ok'}
 
 

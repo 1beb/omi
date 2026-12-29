@@ -3195,6 +3195,7 @@ def get_user_transcription_preferences(uid: str) -> dict:
                 'language': user_data.get('language', ''),
                 'uses_custom_stt': prefs.get('uses_custom_stt', False),
                 'custom_stt_since': prefs.get('custom_stt_since'),
+                'local_settings': user_data.get('local_settings', {}),
             }
 
         return {
@@ -3203,6 +3204,7 @@ def get_user_transcription_preferences(uid: str) -> dict:
             'language': '',
             'uses_custom_stt': False,
             'custom_stt_since': None,
+            'local_settings': {},
         }
 
     # DESIGN DECISION: cache this typed user projection, not the full users/{uid} doc.
@@ -3227,7 +3229,9 @@ def get_agent_vm(uid: str) -> Optional[dict]:
     return None
 
 
-def set_user_transcription_preferences(uid: str, single_language_mode: bool = None, vocabulary: list = None) -> None:
+def set_user_transcription_preferences(
+    uid: str, single_language_mode: bool = None, vocabulary: list = None, local_settings: Optional[dict] = None
+) -> None:
     """
     Set the user's transcription preferences.
 
@@ -3245,6 +3249,9 @@ def set_user_transcription_preferences(uid: str, single_language_mode: bool = No
     if vocabulary is not None:
         # Limit vocabulary to 100 terms max
         update_data['transcription_preferences.vocabulary'] = vocabulary[:100]
+
+    if local_settings is not None:
+        update_data['local_settings'] = local_settings
 
     if update_data:
         user_ref.update(update_data)

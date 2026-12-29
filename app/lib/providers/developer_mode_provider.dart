@@ -6,6 +6,8 @@ import 'package:omi/backend/http/api/users.dart';
 import 'package:omi/backend/http/api_result.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/env/backend_url_override.dart';
+import 'package:omi/env/environment_profile.dart';
+import 'package:omi/services/local_cloud_settings.dart';
 import 'package:omi/app_globals.dart';
 import 'package:omi/providers/base_provider.dart';
 import 'package:omi/services/auth/auth_token_result.dart';
@@ -262,7 +264,7 @@ class DeveloperModeProvider extends BaseProvider {
     // Decided before the audio interval default below, which is not an edit.
     final webhooksToSave = _webhookFields.keys.where(_savesWebhook).toSet();
 
-    if (!kReleaseMode) {
+    if (!kReleaseMode || kOmiLocalBuild) {
       try {
         final rawBackendUrl = customBackendUrl.text.trim();
         final normalizedBackendUrl = rawBackendUrl.isEmpty ? '' : BackendUrlOverride.parse(rawBackendUrl).url;
@@ -270,6 +272,7 @@ class DeveloperModeProvider extends BaseProvider {
         _savedCustomBackendUrl = normalizedBackendUrl;
         customBackendUrl.text = normalizedBackendUrl;
         BackendUrlOverride.restore(normalizedBackendUrl);
+        await syncLocalCloudSettings();
       } on FormatException catch (error) {
         AppSnackbar.showSnackbarError(error.message);
         setIsLoading(false);
