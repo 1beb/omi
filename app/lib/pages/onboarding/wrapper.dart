@@ -1,3 +1,4 @@
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/pages/paywall/new_owner_offer_sheet.dart';
 import 'package:omi/providers/auth_provider.dart';
 import 'package:omi/backend/http/api/account_deletion.dart';
@@ -200,6 +201,7 @@ class _OnboardingWrapperState extends State<OnboardingWrapper> with SingleTicker
   /// control, and never when subscription UI is hidden (the router checks that). The `trial` arm
   /// has its placement right after sign-up instead ([_maybeShowSignupPaywall]).
   Future<void> _maybeShowOnboardingPaywall() async {
+    if (kOmiLocalBuild) return; // omi-local: no paywall, backend is local.
     final config = PaywallExperiment.current;
     if (!mounted || config.isControl || !config.onboardingPaywall) return;
     if (config.variant == PaywallVariant.trial) return;
@@ -223,6 +225,7 @@ class _OnboardingWrapperState extends State<OnboardingWrapper> with SingleTicker
     OnboardingPaywallPlan? plan,
     ValueListenable<bool>? hold,
   }) async {
+    if (kOmiLocalBuild) return; // omi-local: no paywall, backend is local.
     if (_signupPaywallShown) return;
     final config = PaywallExperiment.current;
     if (!mounted || config.variant != PaywallVariant.trial || !config.onboardingPaywall) return;
@@ -468,8 +471,9 @@ class _OnboardingWrapperState extends State<OnboardingWrapper> with SingleTicker
     try {
       _closeEnrollment();
       final uid = SharedPreferencesUtil().uid;
-      final plan = _paywallPlan();
-      final placement = plan == null ? _placement() : null;
+      // omi-local builds have no paywall plan or placement: go straight to steps.
+      final plan = kOmiLocalBuild ? null : _paywallPlan();
+      final placement = (kOmiLocalBuild || plan != null) ? null : _placement();
       final afterConnect = placement == SignupOffers.afterConnect;
       final both = placement == SignupOffers.both;
       final resumesPastConnect = PocketOnboardingFlow.resumesPastPairing(uid);

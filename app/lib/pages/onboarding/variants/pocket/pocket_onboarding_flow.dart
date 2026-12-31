@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:omi/backend/preferences.dart';
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/pages/onboarding/ai_tools/ai_tools_step.dart';
 import 'package:omi/pages/onboarding/widgets/onboarding_step_layout.dart';
@@ -36,6 +37,11 @@ int pocketOnboardingAfterSkips(int index, List<String> skip) {
   }
   return index;
 }
+
+/// Skip list for a build: omi-local builds also leave out the marketing
+/// steps ('found_omi', 'ai_tools'); the tuning payload list is kept as-is.
+List<String> omiLocalOnboardingSkip(List<String> base, bool localBuild) =>
+    localBuild ? {...base, 'found_omi', 'ai_tools'}.toList() : base;
 
 /// The native first-run onboarding flow. After the sign-up
 /// paywall (and its 30-day upsell, both owned by the wrapper, which may offer them after pairing
@@ -137,7 +143,8 @@ class _PocketOnboardingFlowState extends State<PocketOnboardingFlow> {
   /// The page to show for [index]: a step left out by the payload gives way to the next one, and
   /// leaving out the last one finishes the flow ([_kDone]).
   int _resolve(int index) => pocketOnboardingAfterSkips(
-      index == kFirstMemoryPage ? _resolveFirstMemory() : index, RetentionList.onboardingSkip.value);
+      index == kFirstMemoryPage ? _resolveFirstMemory() : index,
+      omiLocalOnboardingSkip(RetentionList.onboardingSkip.value, kOmiLocalBuild));
 
   int _resolveFirstMemory() {
     final teach = _canTeach && !_skipped('first_memory');

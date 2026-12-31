@@ -75,3 +75,10 @@ enum AppEnvironmentProfile {
 /// for a dev-flavour build that was given no profile at all. Local-dev-only startup and session
 /// recovery behaviour keys on this, so every other build keeps its behaviour exactly.
 const bool kLocalDevProfileBuild = String.fromEnvironment('OMI_APP_PROFILE') == 'local_dev';
+
+/// True only in a build made with `--dart-define=OMI_LOCAL_BUILD=true`.
+///
+/// The omi-local fork build: `local_dev` profile pointed at a Tailscale
+/// backend, with paywalls and marketing onboarding steps left out. See
+/// Corporate features stay in upstream builds.
+const bool kOmiLocalBuild = bool.fromEnvironment('OMI_LOCAL_BUILD');
