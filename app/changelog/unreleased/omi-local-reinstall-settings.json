@@ -1,0 +1,3 @@
+{
+  "change": "The omi-local app now keeps unsynced recordings across reinstall and restores its local cloud settings after login."
+}

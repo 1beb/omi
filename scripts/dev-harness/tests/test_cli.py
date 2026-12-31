@@ -349,6 +349,20 @@ def test_app_services_bind_to_the_resolved_dev_bind_host(monkeypatch: pytest.Mon
         assert command[host_index] == "0.0.0.0", f"{service} did not bind to the resolved dev_bind_host"
 
 
+def test_redis_uses_append_only_file_so_queues_survive_dev_down(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("OMI_LOCAL_STATE_ROOT", str(tmp_path / "state"))
+    cfg = config.load_config(REPO_ROOT, create_layout=True)
+    started: list[tuple[str, list[str]]] = []
+    monkeypatch.setattr(cli, "_start_process", lambda cfg, service, command, **kwargs: started.append((service, command)))
+    monkeypatch.setattr(cli, "typesense_runtime", lambda: "native")
+    monkeypatch.setattr(cli, "_remove_stale_typesense_container", lambda cfg: None)
+    monkeypatch.setattr(cli, "_typesense_command", lambda cfg: ["typesense-server"])
+    cli._start_infrastructure(cfg)
+    redis_cmd = dict(started)["redis"]
+    assert redis_cmd[redis_cmd.index("--appendonly") + 1] == "yes"
+    assert redis_cmd[redis_cmd.index("--dir") + 1].startswith(str(cfg.layout.services_dir))
+
+
 def test_wait_health_returns_services_that_exhaust_their_deadlines(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:omi/env/env.dart';
+import 'package:omi/env/environment_profile.dart';
 
 final class BackendUrlOverride {
   const BackendUrlOverride._(this.url);
@@ -24,7 +25,7 @@ final class BackendUrlOverride {
     return BackendUrlOverride._(uri.replace(path: normalizedPath).toString());
   }
 
-  static bool restore(String persistedUrl, {bool runtimeAllowed = !kReleaseMode}) {
+  static bool restore(String persistedUrl, {bool runtimeAllowed = !kReleaseMode || kOmiLocalBuild}) {
     if (!runtimeAllowed) {
       Env.clearApiBaseUrlOverride();
       return false;

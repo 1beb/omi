@@ -915,10 +915,12 @@ def _start_infrastructure(cfg: config.HarnessConfig) -> None:
             str(cfg.redis_port),
             "--dir",
             str(redis_dir),
+            # AOF on: Redis is cache/ephemeral, but queues and locks should
+            # survive dev-down. Data lands in redis_dir, already state-rooted.
             "--save",
             "",
             "--appendonly",
-            "no",
+            "yes",
         ],
         cwd=cfg.repo_root,
         log_name="redis.log",

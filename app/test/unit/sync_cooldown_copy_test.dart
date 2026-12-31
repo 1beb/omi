@@ -61,12 +61,18 @@ void main() {
       expect(title, isNot(l.syncCardBackendBusy));
     });
 
-    for (final prefs in [
-      {'autoSyncOfflineRecordings': false},
-      {'customSttConfig': '{"provider":"deepgramLive"}'},
+    for (final testCase in [
+      (name: 'Auto-Sync off', prefs: <String, Object>{'autoSyncOfflineRecordings': false}),
+      (
+        name: 'custom STT and Auto-Sync off',
+        prefs: <String, Object>{
+          'customSttConfig': '{"provider":"deepgramLive"}',
+          'autoSyncOfflineRecordings': false,
+        }
+      ),
     ]) {
-      test('no automatic resume with ${prefs.keys.single}', () async {
-        SharedPreferences.setMockInitialValues(prefs);
+      test('no automatic resume with ${testCase.name}', () async {
+        SharedPreferences.setMockInitialValues(testCase.prefs);
         await SharedPreferencesUtil.init();
         for (final reason in [null, ...RateLimitReason.values]) {
           final paused =

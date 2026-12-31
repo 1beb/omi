@@ -21,8 +21,14 @@ if TYPE_CHECKING:
     # exists statically for type checking.
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-from utils.llm.gateway_client import GatewayContextChatOpenAI, get_llm_gateway_base_url, get_llm_gateway_service_token
+from utils.llm.gateway_client import (
+    LLM_GATEWAY_AUTO_LANE_PREFIX,
+    GatewayContextChatOpenAI,
+    get_llm_gateway_base_url,
+    get_llm_gateway_service_token,
+)
 from utils.llm.gateway_resilience import gateway_transport_timeout
+from utils.llm.model_config import UnknownLLMFeature, get_active_profile_name, get_provider
 from utils.llm.usage_tracker import get_usage_callback
 
 logger = logging.getLogger(__name__)
@@ -76,6 +82,9 @@ OPENAI_COMPATIBLE_PROVIDERS: Dict[str, OpenAICompatibleProviderConfig] = {
         default_headers={"X-Title": "Omi Chat"},
         prefix_google_models=True,
     ),
+    # Configured OpenAI-compatible server, such as Threadripper. Base URL and
+    # key are read per call from LOCAL_LLM_BASE_URL / LOCAL_LLM_API_KEY.
+    'local': OpenAICompatibleProviderConfig(name='local', api_key_env='LOCAL_LLM_API_KEY'),
 }
 
 _llm_cache: Dict[tuple, Any] = {}
@@ -123,6 +132,10 @@ def get_or_create_openai_compatible_llm(
         'api_key',
     }
     _effective_options = {k: v for k, v in options.items() if k in _handled_options}
+    if provider == 'local':
+        _effective_options['base_url'] = os.environ.get(
+            'LOCAL_LLM_BASE_URL', 'http://threadripper.neon-cirius.ts.net:8080/v1'
+        )
     key = _cache_key(provider, model_name, streaming, _effective_options)
     if key not in _llm_cache:
         kwargs: Dict[str, Any] = {
@@ -133,10 +146,16 @@ def get_or_create_openai_compatible_llm(
             'max_retries': options.get('max_retries', 1),
         }
         api_key = os.environ.get(provider_config.api_key_env)
-        if api_key:
-            kwargs['api_key'] = api_key
-        if provider_config.base_url:
-            kwargs['base_url'] = provider_config.base_url
+        if provider == 'local':
+            kwargs['base_url'] = os.environ.get(
+                'LOCAL_LLM_BASE_URL', 'http://threadripper.neon-cirius.ts.net:8080/v1'
+            ).strip()
+            kwargs['api_key'] = api_key or 'local'
+        else:
+            if api_key:
+                kwargs['api_key'] = api_key
+            if provider_config.base_url:
+                kwargs['base_url'] = provider_config.base_url
         if provider_config.default_headers:
             kwargs['default_headers'] = provider_config.default_headers
         if options.get('extra_body'):
@@ -151,6 +170,18 @@ def get_or_create_openai_compatible_llm(
     return _llm_cache[key]
 
 
+def _use_local_gateway_bypass(lane_id: str, feature: str | None) -> bool:
+    if get_active_profile_name() != 'local':
+        return False
+    candidate = feature or lane_id.removeprefix(LLM_GATEWAY_AUTO_LANE_PREFIX).replace('-', '_')
+    if not candidate or candidate == 'web_search':
+        return False
+    try:
+        return get_provider(candidate) == 'local'
+    except UnknownLLMFeature:
+        return candidate.startswith('conversation_v3_')
+
+
 def get_or_create_omi_gateway_llm(
     lane_id: str,
     streaming: bool = False,
@@ -159,6 +190,14 @@ def get_or_create_omi_gateway_llm(
     feature: str | None = None,
 ) -> ChatOpenAI:
     """Get or create a cached LangChain chat model backed by the Omi LLM gateway."""
+
+    # Cloud-pinned gateway routes cannot represent the local QoS profile.
+    if _use_local_gateway_bypass(lane_id, feature):
+        local_model = (
+            os.getenv('LOCAL_LLM_MODEL', 'nemochonk-nano-95b-a7b-uncensored-ktq').strip()
+            or 'nemochonk-nano-95b-a7b-uncensored-ktq'
+        )
+        return get_or_create_openai_compatible_llm('local', local_model, streaming, options)
 
     options = options or {}
     base_url = f'{get_llm_gateway_base_url()}/v1'

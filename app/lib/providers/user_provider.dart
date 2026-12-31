@@ -13,6 +13,7 @@ import 'package:omi/app_globals.dart';
 import 'package:omi/l10n/app_localizations.dart';
 import 'package:omi/services/auth_service.dart';
 import 'package:omi/services/notifications.dart';
+import 'package:omi/services/local_cloud_settings.dart';
 import 'package:omi/utils/l10n_extensions.dart';
 import 'package:omi/utils/logger.dart';
 
@@ -234,6 +235,8 @@ class UserProvider with ChangeNotifier {
 
       // Load transcription preferences (will sync with API and update cache)
       await _loadTranscriptionPreferences(generation);
+      if (generation != _sessionGeneration) return;
+      await restoreLocalCloudSettings();
       if (generation != _sessionGeneration) return;
 
       final migrationStatus = userProfile['migration_status'];

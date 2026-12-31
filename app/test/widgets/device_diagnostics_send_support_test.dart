@@ -601,9 +601,16 @@ void main() {
 
     final custom = await bundleWith({
       'customSttConfig': jsonEncode({'provider': 'deepgramLive', 'api_key': 'synthetic-key'}),
+      'autoSyncOfflineRecordings': false,
     });
     expect(custom['transcription_mode'], 'custom_provider');
     expect(custom['automatic_upload'], {'enabled': false, 'off_reason': 'custom_transcription_provider'});
+
+    final customAutomatic = await bundleWith({
+      'customSttConfig': jsonEncode({'provider': 'deepgramLive', 'api_key': 'synthetic-key'}),
+    });
+    expect(customAutomatic['transcription_mode'], 'custom_provider');
+    expect(customAutomatic['automatic_upload'], {'enabled': true, 'off_reason': null});
 
     final switchedOff = await bundleWith(const {'autoSyncOfflineRecordings': false});
     expect(switchedOff['transcription_mode'], 'omi');

@@ -36,6 +36,7 @@ import 'package:omi/utils/off_ui_isolate.dart';
 import 'package:omi/utils/conversation_cache_decode.dart';
 import 'package:omi/utils/conversation_cache_encode.dart';
 import 'package:omi/utils/id_token_claims.dart';
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/env/physical_qualification.dart';
 
 part 'preferences_memory_deletes.dart';
@@ -913,7 +914,7 @@ class SharedPreferencesUtil {
 
   /// The user chose on-device transcription (not another custom provider). Pendant audio
   /// stored while offline then drains to the phone as phone-only custody and is transcribed
-  /// there; other custom providers keep today's behaviour (no automatic drain or upload).
+  /// there; other custom providers upload their raw audio when Auto-Sync is on.
   bool get onDeviceSttSelected => useCustomStt && customSttConfig.provider == SttProvider.onDeviceWhisper;
 
   /// sttConfigId of the on-device config the paywall's "switch to free" saved, or ''.
@@ -1161,7 +1162,7 @@ class SharedPreferencesUtil {
 
   set permissionStoreRecordingsEnabled(bool value) => saveBool('permissionStoreRecordingsEnabled', value);
 
-  bool get unlimitedLocalStorageEnabled => getBool('unlimitedLocalStorageEnabled');
+  bool get unlimitedLocalStorageEnabled => getBool('unlimitedLocalStorageEnabled', defaultValue: kOmiLocalBuild);
 
   /// Auto-remove synced phone-local recording copies after [autoRemoveSyncedCopiesDays].
   /// Default ON for new users (no stored value): cloud storage keeps the data, the

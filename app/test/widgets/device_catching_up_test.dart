@@ -307,10 +307,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  // A third-party transcription provider turns automatic upload off: the tile must not claim an
-  // upload the app will not start, and must agree with On the Way, which it opens.
+  // A third-party transcription provider with Auto-Sync off turns automatic upload off: the tile
+  // must not claim an upload the app will not start, and must agree with On the Way, which it opens.
   group('automatic upload off', () {
-    const customStt = {'customSttConfig': '{"provider":"deepgramLive"}'};
+    const customStt = {
+      'customSttConfig': '{"provider":"deepgramLive"}',
+      'autoSyncOfflineRecordings': false,
+    };
     final off = find.byKey(const Key('device_stat_auto_upload_off'));
 
     testWidgets('phone audio waiting for a manual Sync reads Automatic upload off, never Uploading', (tester) async {

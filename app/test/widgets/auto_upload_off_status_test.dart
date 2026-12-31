@@ -24,9 +24,9 @@ import 'package:omi/services/wals/wal.dart';
 import 'package:omi/services/wals/wal_derived_sync_views.dart';
 import 'package:omi/ui/ui.dart';
 
-// With a third-party transcription provider selected (or Auto-Sync switched off) the app never
-// uploads phone-held recordings by itself. The sync screens must say so instead of "Waiting to
-// sync", and keep the existing Sync action and its confirmation.
+// With a third-party transcription provider and Auto-Sync switched off (or Auto-Sync alone)
+// the app never uploads phone-held recordings by itself. The sync screens must say so instead
+// of "Waiting to sync", and keep the existing Sync action and its confirmation.
 
 const _status = 'Automatic upload off';
 const _customLine =
@@ -125,13 +125,17 @@ Wal _phone(int ago, {int seconds = 600, WalStorage storage = WalStorage.disk}) =
 
 /// A third-party provider: the provider name is never read by the screens.
 final _customStt = {
-  'customSttConfig': jsonEncode({'provider': 'deepgramLive'})
+  'customSttConfig': jsonEncode({'provider': 'deepgramLive'}),
+  'autoSyncOfflineRecordings': false,
 };
 const _autoSyncOff = {'autoSyncOfflineRecordings': false};
 
 Future<void> _pump(WidgetTester tester, Widget page, Map<String, Object> prefs,
     {List<Wal>? recordings, bool syncing = false, UserProvider? account}) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  SharedPreferences.setMockInitialValues({
+    'customSttConfig': jsonEncode({'provider': 'omi'}),
+    ...prefs,
+  });
   await SharedPreferencesUtil.init();
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;

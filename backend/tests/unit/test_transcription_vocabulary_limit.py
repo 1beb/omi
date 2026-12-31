@@ -40,4 +40,17 @@ def test_vocabulary_at_the_limit_is_saved_whole(endpoint):
     assert response.status_code == 200
     # UserStatusResponse also serializes its optional message (None) for released clients.
     assert response.json()['status'] == 'ok'
-    assert saved == [('user-1', {'single_language_mode': None, 'vocabulary': terms})]
+    assert saved == [('user-1', {'single_language_mode': None, 'vocabulary': terms, 'local_settings': None})]
+
+
+def test_local_settings_are_saved(endpoint):
+    client, saved = endpoint
+    settings = {
+        'custom_backend_url': 'http://100.72.143.11:11500/',
+        'auto_sync_offline_recordings': True,
+    }
+
+    response = client.patch('/v1/users/transcription-preferences', json={'local_settings': settings})
+
+    assert response.status_code == 200
+    assert saved == [('user-1', {'single_language_mode': None, 'vocabulary': None, 'local_settings': settings})]

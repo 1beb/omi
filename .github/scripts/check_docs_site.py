@@ -27,7 +27,7 @@ NON_PAGE_FILES = {
     "docs.json",
     "favicon.ico",
 }
-NON_PAGE_DIRS = {"images", "assets", "logo"}
+NON_PAGE_DIRS = {"images", "assets", "logo", "plans"}
 
 LINK_ATTR = re.compile(r'href="(/[^"#?]*)')
 IMG_ATTR = re.compile(r'src="(/[^"?#]*)')

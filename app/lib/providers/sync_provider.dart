@@ -637,11 +637,8 @@ class SyncProvider extends ChangeNotifier implements IWalServiceListener, IWalSy
       ..onManualRingWake = independentDrainAllowed ? syncs.wakeManualRingDrain : null;
     syncs.configureRingDrain(
       // On-device STT drains too: its chunks are stamped phone-only at persist time and go to
-      // the on-device runner, never to upload (autoUploadEnabled below stays off for custom STT).
-      () =>
-          !_isDisposed &&
-          SharedPreferencesUtil().autoSyncOfflineRecordings &&
-          (!SharedPreferencesUtil().useCustomStt || SharedPreferencesUtil().onDeviceSttSelected),
+      // the on-device runner.
+      () => !_isDisposed && SharedPreferencesUtil().autoSyncOfflineRecordings,
       independentDrainAllowed: independentDrainAllowed,
       foregroundState: _foregroundState,
       onDurableChunk: coordinator.wakeForRingChunk,

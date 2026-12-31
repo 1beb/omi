@@ -56,6 +56,9 @@ RouteRef = Union[ExplicitRouteRef, AutoLaneRouteRef]
 # Profiles:
 #   premium  — maximize cost savings while preserving 80% of max quality
 #   max      — 100% quality, best models available, no cost optimization
+#   local    — every feature on one configured OpenAI-compatible server
+#              (LOCAL_LLM_BASE_URL / LOCAL_LLM_MODEL, e.g. Threadripper); web_search
+#              keeps its Perplexity route, which needs a key. See
 #   byok     — same managed defaults, with legacy Gemini-specialty routes kept
 #              only for requests carrying the user's own Gemini/OpenRouter key
 # ---------------------------------------------------------------------------
@@ -152,15 +155,31 @@ BYOK_OPENAI_MODEL = LUNA_MODEL
 # https://openrouter.ai/docs/features/zdr
 BYOK_OPENROUTER_ZDR_NOTES_MODEL = 'openai/gpt-5-mini'
 _BYOK_MODEL_PROFILE = {**_MANAGED_MODEL_PROFILE, **_BYOK_GEMINI_ROUTES}
+# Local profile: one model on the local OpenAI-compatible server for every
+# feature except web_search. Built from the managed map so a new feature
+# defaults to local instead of silently going to the cloud.
+_LOCAL_LLM_MODEL = (
+    os.getenv('LOCAL_LLM_MODEL', 'nemochonk-nano-95b-a7b-uncensored-ktq').strip()
+    or 'nemochonk-nano-95b-a7b-uncensored-ktq'
+)
+_LOCAL_MODEL_PROFILE: Dict[str, Tuple[str, str]] = {
+    feature: (_LOCAL_LLM_MODEL, 'local') for feature in _MANAGED_MODEL_PROFILE if feature != 'web_search'
+} | {'web_search': _MANAGED_MODEL_PROFILE['web_search']}
 MODEL_QOS_PROFILES: Dict[str, Dict[str, Tuple[str, str]]] = {
     'premium': dict(_MANAGED_MODEL_PROFILE),
     'max': dict(_MANAGED_MODEL_PROFILE),
+    'local': _LOCAL_MODEL_PROFILE,
     'byok': dict(_BYOK_MODEL_PROFILE),
 }
 
 # Pinned features — (model, provider) fixed regardless of profile or env override.
+# In local mode the fair-use classifier also runs on the local server.
 _PINNED_FEATURES: Dict[str, Tuple[str, str]] = {
-    'fair_use': (os.getenv('FAIR_USE_CLASSIFIER_MODEL', LUNA_MODEL).strip() or LUNA_MODEL, 'openai'),
+    'fair_use': (
+        (_LOCAL_LLM_MODEL, 'local')
+        if os.getenv('MODEL_QOS', 'premium').strip().lower() == 'local'
+        else (os.getenv('FAIR_USE_CLASSIFIER_MODEL', LUNA_MODEL).strip() or LUNA_MODEL, 'openai')
+    ),
 }
 
 # BYOK QoS is request-scoped. It is selected only after a provider-scoped user

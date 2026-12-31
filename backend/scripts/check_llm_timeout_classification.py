@@ -28,7 +28,7 @@ MODEL_CONFIG = 'backend/utils/llm/model_config.py'
 FOREGROUND = '_FOREGROUND_TIMEOUT_FEATURES'
 BACKGROUND = '_BACKGROUND_TIMEOUT_FEATURES'
 RESOLVER = 'get_llm'
-SKIP_DIRS = frozenset({'tests', '.venv', 'venv', 'node_modules', '__pycache__', '.git'})
+SKIP_DIRS = frozenset({'tests', '.venv', '.venv-eval', 'venv', 'node_modules', '__pycache__', '.git'})
 
 
 @dataclass(frozen=True)

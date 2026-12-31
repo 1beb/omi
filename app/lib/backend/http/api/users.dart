@@ -779,6 +779,29 @@ Future<bool> setTranscriptionPreferences({bool? singleLanguageMode, List<String>
   return data.status == 'ok';
 }
 
+Future<Map<String, dynamic>?> getLocalCloudSettings() async {
+  final response = await makeApiCall(
+    url: '${Env.apiBaseUrl}v1/users/transcription-preferences',
+    headers: {},
+    method: 'GET',
+    body: '',
+  );
+  if (response == null || response.statusCode != 200) return null;
+  return jsonDecode(response.body) as Map<String, dynamic>;
+}
+
+Future<bool> setLocalCloudSettings(Map<String, dynamic> settings) async {
+  final response = await makeApiCall(
+    url: '${Env.apiBaseUrl}v1/users/transcription-preferences',
+    headers: {},
+    method: 'PATCH',
+    body: jsonEncode({'local_settings': settings}),
+  );
+  if (response == null || response.statusCode != 200) return false;
+  final data = wire.GeneratedUserStatusResponse.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  return data.status == 'ok';
+}
+
 Future<UserSubscriptionResponse?> getUserSubscription() async {
   final owner = PhoneFirst.captureAllowanceOwner();
   var response = await makeApiCall(

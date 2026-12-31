@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -6,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/l10n/app_localizations.dart';
 import 'package:omi/providers/sync_provider.dart';
+import 'package:omi/services/local_cloud_settings.dart';
 import 'package:omi/ui/ui.dart';
 import 'package:omi/utils/error_message.dart';
 import 'package:omi/utils/l10n_extensions.dart';
@@ -72,6 +75,7 @@ class _LocalStoragePageState extends State<LocalStoragePage> {
       prefs.unlimitedLocalStorageEnabled = always;
       // Choosing Last 7 days opts an upgraded install into the new policy.
       if (!always) prefs.localAudioRetention = SharedPreferencesUtil.localAudioRecent;
+      unawaited(syncLocalCloudSettings());
       final sync = context.read<SyncProvider>();
       sync.refreshWals();
       if (!always) await sync.applySyncedCopyRetention();

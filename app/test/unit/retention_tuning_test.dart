@@ -269,6 +269,14 @@ void main() {
       expect(pocketOnboardingAfterSkips(name, skip.allowed), name);
       expect(pocketOnboardingAfterSkips(firstMemory, const ['found_omi', 'ai_tools']), firstMemory);
     });
+
+    test('omi-local builds leave out found_omi and ai_tools, other builds keep the payload list', () {
+      expect(omiLocalOnboardingSkip(const [], false), isEmpty);
+      expect(omiLocalOnboardingSkip(const ['first_memory'], false), ['first_memory']);
+      expect(omiLocalOnboardingSkip(const [], true), containsAll(['found_omi', 'ai_tools']));
+      expect(omiLocalOnboardingSkip(const ['first_memory'], true), containsAll(['first_memory', 'found_omi', 'ai_tools']));
+      expect(pocketOnboardingAfterSkips(6, omiLocalOnboardingSkip(const [], true)), -1);
+    });
   });
 
   group('the signed-in account', () {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:omi/env/environment_profile.dart';
 import 'package:omi/models/stt_provider.dart';
 import 'package:omi/models/stt_response_schema.dart';
 import 'package:omi/utils/logger.dart';
@@ -177,7 +178,12 @@ class CustomSttConfig {
     );
   }
 
-  static const defaultConfig = CustomSttConfig(provider: SttProvider.omi);
+  static const defaultConfig = kOmiLocalBuild
+      ? CustomSttConfig(
+          provider: SttProvider.customLive,
+          url: 'wss://primary.neon-cirius.ts.net:8444',
+        )
+      : CustomSttConfig(provider: SttProvider.omi);
 
   /// Copy with new values
   CustomSttConfig copyWith({
